@@ -124,7 +124,7 @@ readonly abstract class AbstractPngWriter extends AbstractGdWriter implements Wr
             $qrCode->getBackgroundColor()->getAlpha()
         );
 
-        imagefill($targetImage, 0, 0, $backgroundColor);
+        imagefilledrectangle($targetImage, 0, 0, $targetWidth - 1, $targetHeight - 1, $backgroundColor);
         imagealphablending($targetImage, true);
 
         return $targetImage;

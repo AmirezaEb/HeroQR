@@ -201,10 +201,10 @@ HeroQR follows a modular architecture designed for scalability and maintainabili
 src/
 ├── Contracts/
 ├── Core/
+├── Customs/
 ├── DataTypes/
 ├── Managers/
-├── Customs/
-└── Tests/
+└── Providers/
 ```
 ### Module Overview:
 

@@ -121,17 +121,17 @@ final class SvgDrawer extends AbstractDrawer
 
         $defs = self::prepareDefinitions($baseImage, $resizedCorner, $blockShape, $baseBlockSize, $foregroundColor);
 
-        $logoBounds = self::prepareLogoBounds($matrix, $logo, $data, $baseBlockSize);
+        [$logoStartRow, $logoEndRow, $logoStartCol, $logoEndCol] = self::prepareLogoBounds($blockCount, $logo, $data, $baseBlockSize);
 
         for ($rowIndex = 0; $rowIndex < $blockCount; $rowIndex++) {
+            $isLogoRow = $rowIndex >= $logoStartRow && $rowIndex < $logoEndRow;
             for ($columnIndex = 0; $columnIndex < $blockCount; $columnIndex++) {
-
-                if (parent::isWithinLogoBounds(array_merge(['rowIndex' => $rowIndex, 'columnIndex' => $columnIndex], $logoBounds))) {
+                if ($isLogoRow && $columnIndex >= $logoStartCol && $columnIndex < $logoEndCol) {
                     continue;
                 }
 
                 if ($matrix->getBlockValue($rowIndex, $columnIndex) === 1) {
-                    self::drawMatrixBlock($baseImage, $matrix, $rowIndex, $columnIndex, $baseBlockSize, $foregroundColor, $blockShape, '#corner_asset');
+                    self::drawMatrixBlock($baseImage, $blockCount, $rowIndex, $columnIndex, $baseBlockSize, $foregroundColor, $blockShape, '#corner_asset');
                 }
             }
         }
@@ -141,7 +141,7 @@ final class SvgDrawer extends AbstractDrawer
      * Draws a block of the matrix on the QR code image, handling special corner blocks and filling others with a foreground color
      *
      * @param \SimpleXMLElement $baseImage The base image where the block will be drawn.
-     * @param MatrixInterface $matrix The matrix representing the QR code.
+     * @param int $blockCount The number of blocks on each side of the QR matrix.
      * @param int $rowIndex The row index of the block.
      * @param int $columnIndex The column index of the block.
      * @param ColorInterface $foregroundColor The color to fill the block.
@@ -151,7 +151,7 @@ final class SvgDrawer extends AbstractDrawer
      */
     private static function drawMatrixBlock(
         \SimpleXMLElement $baseImage,
-        MatrixInterface   $matrix,
+        int               $blockCount,
         int               $rowIndex,
         int               $columnIndex,
         int               $baseBlockSize,
@@ -160,8 +160,6 @@ final class SvgDrawer extends AbstractDrawer
         string            $resizedCorner
     ): void
     {
-        $blockCount = $matrix->getBlockCount();
-
         if (parent::isFinderPattern($rowIndex, $columnIndex, $blockCount)) {
             self::drawCornerBlock($baseImage, $rowIndex, $columnIndex, $blockCount, $baseBlockSize, $resizedCorner);
         } else {
@@ -231,20 +229,14 @@ final class SvgDrawer extends AbstractDrawer
     /**
      * خلاصه کردن منطق لوگو
      */
-    private static function prepareLogoBounds(MatrixInterface $matrix, ?LogoInterface $logo, string $data, int $baseBlockSize): array
+    private static function prepareLogoBounds(int $blockCount, ?LogoInterface $logo, string $data, int $baseBlockSize): array
     {
-        $blockCount = $matrix->getBlockCount();
         [$width, $height, $padding] = parent::prepareLogoDimensions($logo, $data, $blockCount, $baseBlockSize, SvgDrawer::class);
 
-        [$startRow, $endRow, $startCol, $endCol] = parent::calculateLogoBounds([
+        $bounds = parent::calculateLogoBounds([
             'blockCount' => $blockCount, 'width' => $width, 'height' => $height, 'padding' => $padding
         ]);
 
-        return [
-            'logoStartRow' => intval($startRow),
-            'logoEndRow' => intval($endRow),
-            'logoStartCol' => intval($startCol),
-            'logoEndCol' => intval($endCol)
-        ];
+        return array_map(intval(...), $bounds);
     }
 }

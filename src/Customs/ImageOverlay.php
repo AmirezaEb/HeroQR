@@ -175,7 +175,7 @@ class ImageOverlay
 
         $transparentColor = imagecolorallocatealpha($tinted, 0, 0, 0, 127);
 
-        imagefill($tinted, 0, 0, $transparentColor);
+        imagefilledrectangle($tinted, 0, 0, $width - 1, $height - 1, $transparentColor);
 
         $newColor = imagecolorallocatealpha(
             $tinted,
@@ -186,12 +186,18 @@ class ImageOverlay
         );
 
         for ($y = 0; $y < $height; ++$y) {
+            $startX = 0;
             for ($x = 0; $x < $width; ++$x) {
                 $pixel = imagecolorat($image, $x, $y);
-
-                if ((($pixel >> 24) & 0x7F) < 127) {
-                    imagesetpixel($tinted, $x, $y, $newColor);
+                if ((($pixel >> 24) & 0x7F) === 127) {
+                    if ($startX < $x) {
+                        imagefilledrectangle($tinted, $startX, $y, $x - 1, $y, $newColor);
+                    }
+                    $startX = $x + 1;
                 }
+            }
+            if ($startX < $width) {
+                imagefilledrectangle($tinted, $startX, $y, $width - 1, $y, $newColor);
             }
         }
 

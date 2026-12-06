@@ -65,14 +65,15 @@ final class PngDrawer extends AbstractDrawer
         array           $options = []
     ): \GdImage
     {
-        $baseImage = imagecreatetruecolor($matrix->getBlockCount() * $options['baseBlockSize'], $matrix->getBlockCount() * $options['baseBlockSize']);
+        $imageSize = $matrix->getBlockCount() * $options['baseBlockSize'];
+        $baseImage = imagecreatetruecolor($imageSize, $imageSize);
 
         imageantialias($baseImage, true);
         imagesavealpha($baseImage, true);
         imagealphablending($baseImage, false);
 
         $transparentColor = imagecolorallocatealpha($baseImage, 0, 0, 0, 127);
-        imagefill($baseImage, 0, 0, $transparentColor);
+        imagefilledrectangle($baseImage, 0, 0, $imageSize - 1, $imageSize - 1, $transparentColor);
 
         return $baseImage;
     }
@@ -104,28 +105,23 @@ final class PngDrawer extends AbstractDrawer
         $blockCount = $matrix->getBlockCount();
         [$logoWidthBlocks, $logoHeightBlocks, $logoPaddingBlocks] = parent::prepareLogoDimensions($logo, $data, $blockCount, $baseBlockSize, PngDrawer::class);
 
-        [$logoStartRow, $logoEndRow, $logoStartCol, $logoEndCol] = parent::calculateLogoBounds([
+        $logoBounds = parent::calculateLogoBounds([
             'blockCount' => $blockCount,
             'width' => $logoWidthBlocks,
             'height' => $logoHeightBlocks,
             'padding' => $logoPaddingBlocks
         ]);
+        [$logoStartRow, $logoEndRow, $logoStartCol, $logoEndCol] = array_map(intval(...), $logoBounds);
 
         for ($rowIndex = 0; $rowIndex < $blockCount; ++$rowIndex) {
+            $isLogoRow = $rowIndex >= $logoStartRow && $rowIndex < $logoEndRow;
             for ($columnIndex = 0; $columnIndex < $blockCount; ++$columnIndex) {
-                if (parent::isWithinLogoBounds([
-                    'rowIndex' => $rowIndex,
-                    'columnIndex' => $columnIndex,
-                    'logoStartRow' => intval($logoStartRow),
-                    'logoEndRow' => intval($logoEndRow),
-                    'logoStartCol' => intval($logoStartCol),
-                    'logoEndCol' => intval($logoEndCol)
-                ])) {
+                if ($isLogoRow && $columnIndex >= $logoStartCol && $columnIndex < $logoEndCol) {
                     continue;
                 }
 
                 if ($matrix->getBlockValue($rowIndex, $columnIndex) === 1) {
-                    self::drawMatrixBlock($baseImage, $matrix, $rowIndex, $columnIndex, $baseBlockSize, $foregroundColor, $blockShape, $resizedCorner);
+                    self::drawMatrixBlock($baseImage, $blockCount, $rowIndex, $columnIndex, $baseBlockSize, $foregroundColor, $blockShape, $resizedCorner);
                 }
             }
         }
@@ -135,7 +131,7 @@ final class PngDrawer extends AbstractDrawer
      * Draws a block of the matrix on the QR code image, handling special corner blocks and filling others with a foreground color
      *
      * @param \GdImage $baseImage The base image where the block will be drawn.
-     * @param MatrixInterface $matrix The matrix representing the QR code.
+     * @param int $blockCount The number of blocks on each side of the QR matrix.
      * @param int $rowIndex The row index of the block.
      * @param int $columnIndex The column index of the block.
      * @param int $baseBlockSize The pixel size of each QR matrix block.
@@ -145,18 +141,16 @@ final class PngDrawer extends AbstractDrawer
      * @return void
      */
     private static function drawMatrixBlock(
-        \GdImage        $baseImage,
-        MatrixInterface $matrix,
-        int             $rowIndex,
-        int             $columnIndex,
-        int             $baseBlockSize,
-        int             $foregroundColor,
-        string          $blockShape,
-        \GdImage        $resizedCorner
+        \GdImage $baseImage,
+        int      $blockCount,
+        int      $rowIndex,
+        int      $columnIndex,
+        int      $baseBlockSize,
+        int      $foregroundColor,
+        string   $blockShape,
+        \GdImage $resizedCorner
     ): void
     {
-        $blockCount = $matrix->getBlockCount();
-
         if (parent::isFinderPattern($rowIndex, $columnIndex, $blockCount)) {
             self::drawCornerBlock($baseImage, $blockCount, $rowIndex, $columnIndex, $baseBlockSize, $resizedCorner);
         } else {
@@ -184,7 +178,7 @@ final class PngDrawer extends AbstractDrawer
         imagealphablending($resizedCorner, false);
 
         $transparent = imagecolorallocatealpha($resizedCorner, 0, 0, 0, 127);
-        imagefill($resizedCorner, 0, 0, $transparent);
+        imagefilledrectangle($resizedCorner, 0, 0, $cornerSize - 1, $cornerSize - 1, $transparent);
 
         imagealphablending($resizedCorner, true);
 
@@ -237,11 +231,11 @@ final class PngDrawer extends AbstractDrawer
             $rotatedCorner = $resizedCorner;
         }
 
-        imagecopyresampled(
+        // The finder has already been scaled to the render size.
+        imagecopy(
             $baseImage,
             $rotatedCorner,
             $columnIndex * $baseBlockSize, $rowIndex * $baseBlockSize, 0, 0,
-            self::FINDER_PATTERN_SIZE * $baseBlockSize,  self::FINDER_PATTERN_SIZE * $baseBlockSize,
             imagesx($rotatedCorner), imagesy($rotatedCorner)
         );
     }

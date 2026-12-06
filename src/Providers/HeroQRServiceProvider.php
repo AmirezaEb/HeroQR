@@ -6,7 +6,11 @@ use HeroQR\Core\QRCodeGenerator;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Registers and bootstraps the QR code generation services for HeroQR package in Laravel
+ * Registers and bootstraps the QR code generation services for HeroQR package in Laravel.
+ *
+ * @deprecated This Laravel integration will be moved to a separate package
+ * in a future major release. The current integration remains supported
+ * throughout the v2.1.x series.
  */
 class HeroQRServiceProvider extends ServiceProvider
 {
