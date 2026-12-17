@@ -121,7 +121,7 @@ final class SvgDrawer extends AbstractDrawer
 
         $defs = self::prepareDefinitions($baseImage, $resizedCorner, $blockShape, $baseBlockSize, $foregroundColor);
 
-        [$logoStartRow, $logoEndRow, $logoStartCol, $logoEndCol] = self::prepareLogoBounds($blockCount, $logo, $data, $baseBlockSize);
+        [$logoStartRow, $logoEndRow, $logoStartCol, $logoEndCol] = self::prepareLogoBounds($blockCount, $logo, $data, $matrix->getBlockSize());
 
         for ($rowIndex = 0; $rowIndex < $blockCount; $rowIndex++) {
             $isLogoRow = $rowIndex >= $logoStartRow && $rowIndex < $logoEndRow;
@@ -229,7 +229,7 @@ final class SvgDrawer extends AbstractDrawer
     /**
      * خلاصه کردن منطق لوگو
      */
-    private static function prepareLogoBounds(int $blockCount, ?LogoInterface $logo, string $data, int $baseBlockSize): array
+    private static function prepareLogoBounds(int $blockCount, ?LogoInterface $logo, string $data, int|float $baseBlockSize): array
     {
         [$width, $height, $padding] = parent::prepareLogoDimensions($logo, $data, $blockCount, $baseBlockSize, SvgDrawer::class);
 

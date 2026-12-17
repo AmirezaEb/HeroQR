@@ -151,7 +151,7 @@ abstract class AbstractDrawer
         ?LogoInterface $logo,
         ?string        $data,
         int            $blockCount,
-        int            $baseBlockSize,
+        int|float      $baseBlockSize,
         string         $drawer
     ): array
     {
@@ -203,13 +203,15 @@ abstract class AbstractDrawer
      */
     private static function calculateLogoDimensions(
         ?LogoInterface $logo,
-        int            $baseBlockSize
+        int|float      $baseBlockSize
     ): array
     {
+        $safeBlockSize = max(1.0, (float)$baseBlockSize);
+
         return $logo === null
             ? [0, 0] : [
-                (int)ceil($logo->getResizeToWidth() / $baseBlockSize),
-                (int)ceil($logo->getResizeToHeight() / $baseBlockSize)
+                (int)ceil($logo->getResizeToWidth() / $safeBlockSize),
+                (int)ceil($logo->getResizeToHeight() / $safeBlockSize)
             ];
     }
 

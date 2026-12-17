@@ -103,7 +103,7 @@ final class PngDrawer extends AbstractDrawer
     ): void
     {
         $blockCount = $matrix->getBlockCount();
-        [$logoWidthBlocks, $logoHeightBlocks, $logoPaddingBlocks] = parent::prepareLogoDimensions($logo, $data, $blockCount, $baseBlockSize, PngDrawer::class);
+        [$logoWidthBlocks, $logoHeightBlocks, $logoPaddingBlocks] = parent::prepareLogoDimensions($logo, $data, $blockCount, $matrix->getBlockSize(), PngDrawer::class);
 
         $logoBounds = parent::calculateLogoBounds([
             'blockCount' => $blockCount,
