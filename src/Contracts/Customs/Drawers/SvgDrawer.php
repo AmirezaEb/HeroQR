@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace HeroQR\Contracts\Customs\Drawers;
 
-use Endroid\QrCode\{Color\ColorInterface,
+use Endroid\QrCode\{
+    Color\ColorInterface,
     Logo\LogoInterface,
     Matrix\MatrixInterface,
-    QrCodeInterface};
+    QrCodeInterface
+};
+
 use HeroQR\Customs\{ImageOverlay, ShapeDrawers\SvgShapeDrawer};
 
 /**
@@ -40,13 +43,14 @@ final class SvgDrawer extends AbstractDrawer
         ImageOverlay    $imageOverlay,
         string          $blockShape,
         mixed           ...$args
-    ): \SimpleXMLElement
-    {
+    ): \SimpleXMLElement {
         [$baseBlockSize] = $args;
+        $options = $args[1] ?? [];
 
         $baseImage = self::createBaseImage($matrix, [
             'backgroundColor' => $qrCode->getBackgroundColor(),
             'baseBlockSize' => $baseBlockSize,
+            'exclude_svg_width_and_height' => !empty($options['exclude_svg_width_and_height']),
         ]);
 
         $foregroundColor = $qrCode->getForegroundColor();
@@ -69,9 +73,8 @@ final class SvgDrawer extends AbstractDrawer
 
     protected static function createBaseImage(MatrixInterface $matrix, array $options = []): \SimpleXMLElement
     {
-        $blockPixel = $options['baseBlockSize'];
         $marginSize = $matrix->getMarginLeft();
-        $totalSize = ($matrix->getBlockCount() * $blockPixel) + ($marginSize * 2);
+        $totalSize = $matrix->getOuterSize();
 
         $xml = new \SimpleXMLElement('<svg xmlns="http://www.w3.org/2000/svg"/>');
         $xml->addAttribute('version', '1.1');
@@ -115,8 +118,7 @@ final class SvgDrawer extends AbstractDrawer
         string             $blockShape,
         string             $data,
         ?LogoInterface     $logo = null
-    ): void
-    {
+    ): void {
         $blockCount = $matrix->getBlockCount();
 
         $defs = self::prepareDefinitions($baseImage, $resizedCorner, $blockShape, $baseBlockSize, $foregroundColor);
@@ -158,8 +160,7 @@ final class SvgDrawer extends AbstractDrawer
         int|ColorInterface $foregroundColor,
         string            $blockShape,
         string            $resizedCorner
-    ): void
-    {
+    ): void {
         if (parent::isFinderPattern($rowIndex, $columnIndex, $blockCount)) {
             self::drawCornerBlock($baseImage, $rowIndex, $columnIndex, $blockCount, $baseBlockSize, $resizedCorner);
         } else {
@@ -186,8 +187,7 @@ final class SvgDrawer extends AbstractDrawer
         int               $blockCount,
         int               $baseBlockSize,
         string            $resizedCorner
-    ): void
-    {
+    ): void {
         if (!parent::isFinderStart($rowIndex, $columnIndex, $blockCount)) return;
 
         $x = ($baseBlockSize * $columnIndex);
@@ -206,7 +206,7 @@ final class SvgDrawer extends AbstractDrawer
             $use->addAttribute('transform', "rotate({$rotation} {$cx} {$cy})");
         }
     }
-    private static function prepareDefinitions(\SimpleXMLElement $baseImage, $cornerUri, $shape,int $size, $color): \SimpleXMLElement
+    private static function prepareDefinitions(\SimpleXMLElement $baseImage, $cornerUri, $shape, int $size, $color): \SimpleXMLElement
     {
         $root = dom_import_simplexml($baseImage)->ownerDocument;
         $svgElement = simplexml_import_dom($root);
@@ -234,7 +234,10 @@ final class SvgDrawer extends AbstractDrawer
         [$width, $height, $padding] = parent::prepareLogoDimensions($logo, $data, $blockCount, $baseBlockSize, SvgDrawer::class);
 
         $bounds = parent::calculateLogoBounds([
-            'blockCount' => $blockCount, 'width' => $width, 'height' => $height, 'padding' => $padding
+            'blockCount' => $blockCount,
+            'width' => $width,
+            'height' => $height,
+            'padding' => $padding
         ]);
 
         return array_map(intval(...), $bounds);

@@ -4,17 +4,23 @@ declare(strict_types=1);
 
 namespace HeroQR\Contracts\Customs\Writer;
 
-use Endroid\QrCode\{QrCodeInterface,
+use Endroid\QrCode\{
+    QrCodeInterface,
+    ImageData\LabelImageData,
     ImageData\LogoImageData,
+    Label\LabelAlignment,
     Logo\LogoInterface,
     Label\LabelInterface,
     Writer\AbstractGdWriter,
     Writer\WriterInterface,
     Writer\Result\ResultInterface,
-    Writer\Result\SvgResult,
-    RoundBlockSizeMode};
-use HeroQR\{Contracts\Customs\Drawers\SvgDrawer,
-    Customs\ImageOverlay, Customs\ShapePaths};
+    Writer\Result\SvgResult
+};
+use HeroQR\{
+    Contracts\Customs\Drawers\SvgDrawer,
+    Customs\ImageOverlay,
+    Customs\ShapePaths
+};
 
 /**
  * The AbstractWriter class is responsible for generating QR code images using the GD library
@@ -50,25 +56,28 @@ readonly abstract class AbstractSvgWriter extends AbstractGdWriter implements Wr
         ?LogoInterface  $logo = null,
         ?LabelInterface $label = null,
         array           $options = []
-    ): ResultInterface
-    {
+    ): ResultInterface {
         if (!extension_loaded('gd')) {
             throw new \Exception('Unable to generate image: please check if the GD extension is enabled and configured correctly');
         }
 
         $matrix = $this->getMatrix($qrCode);
-        $baseBlockSize = (RoundBlockSizeMode::Margin === $qrCode->getRoundBlockSizeMode() ? 10 : intval($matrix->getBlockSize()));
+        $baseBlockSize = max(1, intval($matrix->getBlockSize()));
 
-        $xml = SvgDrawer::drawQrCode($matrix, $qrCode, $logo, $this->imageOverlay, $this->blockShape, $baseBlockSize);
+        $xml = SvgDrawer::drawQrCode($matrix, $qrCode, $logo, $this->imageOverlay, $this->blockShape, $baseBlockSize, $options);
 
         if (empty($xml)) {
             throw new \Exception('SvgDrawer::drawQrCode() returned empty XML');
         }
 
-        $result = new SvgResult($matrix, $xml, boolval($options['exclude_xml_declaration']));
+        $result = new SvgResult($matrix, $xml, boolval($options['exclude_xml_declaration'] ?? false));
 
         if ($logo instanceof LogoInterface) {
             $this->addLogoToResult($logo, $result, $options);
+        }
+
+        if ($label instanceof LabelInterface && $label->getText() !== '') {
+            $this->addLabelToResult($label, $result, $options);
         }
 
         return $result;
@@ -89,8 +98,7 @@ readonly abstract class AbstractSvgWriter extends AbstractGdWriter implements Wr
         LogoInterface $logo,
         SvgResult     $result,
         array         $options
-    ): void
-    {
+    ): void {
         if ($logo->getPunchoutBackground()) {
             throw new \Exception('The SVG writer does not support logo punchout background');
         }
@@ -102,12 +110,11 @@ readonly abstract class AbstractSvgWriter extends AbstractGdWriter implements Wr
         }
 
         $xml = $result->getXml();
+        $matrix = $result->getMatrix();
+        $qrSize = $matrix->getOuterSize();
 
-        /** @var \SimpleXMLElement $xmlAttributes */
-        $xmlAttributes = $xml->attributes();
-
-        $x = intval($xmlAttributes->width) / 2 - $logoImageData->getWidth() / 2;
-        $y = intval($xmlAttributes->height) / 2 - $logoImageData->getHeight() / 2;
+        $x = $qrSize / 2 - $logoImageData->getWidth() / 2;
+        $y = $qrSize / 2 - $logoImageData->getHeight() / 2;
 
         $imageDefinition = $xml->addChild('image');
         $imageDefinition->addAttribute('x', strval($x));
@@ -121,5 +128,58 @@ readonly abstract class AbstractSvgWriter extends AbstractGdWriter implements Wr
         } else {
             $imageDefinition->addAttribute('href', $logoImageData->createDataUri());
         }
+    }
+
+    /**
+     * Adds a label below the QR code in the SVG output.
+     */
+    private function addLabelToResult(
+        LabelInterface $label,
+        SvgResult      $result,
+        array          $options
+    ): void {
+        $xml = $result->getXml();
+        $matrix = $result->getMatrix();
+        $labelImageData = LabelImageData::createForLabel($label);
+
+        $qrSize = $matrix->getOuterSize();
+        $extraHeight = $labelImageData->getHeight() + $label->getMargin()->getTop() + $label->getMargin()->getBottom();
+        $totalHeight = $qrSize + $extraHeight;
+
+        $xmlAttributes = $xml->attributes();
+        if ($xmlAttributes !== null) {
+            $xmlAttributes->viewBox = "0 0 {$qrSize} {$totalHeight}";
+            if (empty($options['exclude_svg_width_and_height']) && isset($xmlAttributes->height)) {
+                $xmlAttributes->height = "{$totalHeight}px";
+            }
+        }
+
+        if (isset($xml->rect) && $xml->rect->attributes() !== null) {
+            $xml->rect->attributes()->height = (string)$totalHeight;
+        }
+
+        $textAnchor = 'middle';
+        $x = $qrSize / 2;
+        if (LabelAlignment::Left === $label->getAlignment()) {
+            $textAnchor = 'start';
+            $x = $label->getMargin()->getLeft();
+        } elseif (LabelAlignment::Right === $label->getAlignment()) {
+            $textAnchor = 'end';
+            $x = $qrSize - $label->getMargin()->getRight();
+        }
+
+        $y = $totalHeight - $label->getMargin()->getBottom();
+        $textColor = $label->getTextColor();
+        $alpha = min(1, max(0, 1 - ($textColor->getAlpha() / 127)));
+
+        $safeText = htmlspecialchars($label->getText(), ENT_XML1, 'UTF-8', false);
+        $textElement = $xml->addChild('text', $safeText);
+        $textElement->addAttribute('x', (string)$x);
+        $textElement->addAttribute('y', (string)$y);
+        $textElement->addAttribute('text-anchor', $textAnchor);
+        $textElement->addAttribute('font-family', 'sans-serif');
+        $textElement->addAttribute('font-size', (string)$label->getFont()->getSize());
+        $textElement->addAttribute('fill', $textColor->getHex());
+        $textElement->addAttribute('fill-opacity', (string)$alpha);
     }
 }
