@@ -1,6 +1,8 @@
+<div align="center">
+
 # HeroQR - QR Code Library for PHP
 
-<p align="center">
+<p>
     <a href="https://packagist.org/packages/amirezaeb/heroqr"><img alt="Latest Version" src="https://img.shields.io/packagist/v/amirezaeb/heroqr?style=for-the-badge"></a>
     <a href="https://packagist.org/packages/amirezaeb/heroqr"><img alt="Total Downloads" src="https://img.shields.io/packagist/dt/amirezaeb/heroqr?style=for-the-badge&color=blue"></a>
     <a href="https://github.com/AmirezaEb/HeroQR/actions/workflows/CI.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/AmirezaEb/HeroQR/CI.yml?style=for-the-badge&label=Tests&logo=github"></a>
@@ -8,8 +10,10 @@
     <a href="https://github.com/AmirezaEb/HeroQR/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/packagist/l/amirezaeb/heroqr?style=for-the-badge&color=orange"></a>
 </p>
 
-A powerful PHP QR Code library with advanced customization,
-multi-format export, and modern QR styling.
+Generate customizable PHP QR codes with custom shapes, corner markers, logos, labels, and multi-format export.
+
+</div>
+
 ## Table of Contents
 
 - [Features](#features)
@@ -58,7 +62,7 @@ multi-format export, and modern QR styling.
 
 ### 1. Installation
 
-Use [Composer](https://getcomposer.org/) to install the library. Also make sure you have enabled and configured the [GD extension](https://www.php.net/manual/en/book.image.php) if you want to generate images.
+Use [Composer](https://getcomposer.org/) to install the library. Also make sure you have enabled and configured the [GD extension](https://www.php.net/manual/en/book.image.php) if you want to generate images or custom PNG/SVG styles.
 
 ```bash
 composer require amirezaeb/heroqr
@@ -98,9 +102,9 @@ $qrCode = (new QRCodeGenerator())
     ->setBackgroundColor(255, 255, 255, 0)
     ->setColor(0, 100, 200)
     ->setSize(1000)
-    ->setLogo('../assets/HeroExpert.png', 100)
+    ->setLogo('path/to/logo.png', 100)
     ->setMargin(0)
-    ->setEncoding('CP866')
+    ->setEncoding('UTF-8')
     ->setErrorCorrectionLevel('Medium')
     ->setBlockSizeMode('None')
     ->setLabel(
@@ -149,13 +153,13 @@ $qrCode->saveTo('custom-qr');
 
 | Combination  | Shape (Body)     | Marker (Corner)    | Cursor (Inner)     |                                             Preview                                              |
 |:------------:|------------------|--------------------|--------------------|:------------------------------------------------------------------------------------------------:|
-| **S1-M1-C1** | Square (Default) | Square (Default)   | Square (Default)   | [View](https://raw.githubusercontent.com/AmirezaEb/HeroQR/main/.github/examples/Qr-S1-M1-C1.png) |
-| **S2-M2-C2** | Circle (Custom)  | Circle (Custom)    | Circle (Custom)    | [View](https://raw.githubusercontent.com/AmirezaEb/HeroQR/main/.github/examples/Qr-S2-M2-C2.png) |
-| **S3-M3-C3** | Star (Custom)    | D-Drop-O (Custom)  | D-Drop-O (Custom)  | [View](https://raw.githubusercontent.com/AmirezaEb/HeroQR/main/.github/examples/Qr-S3-M3-C3.png) |
-| **S4-M4-C4** | Diamond (Custom) | D-Drop-I (Custom)  | D-Drop-I (Custom)  | [View](https://raw.githubusercontent.com/AmirezaEb/HeroQR/main/.github/examples/Qr-S4-M4-C4.png) |
-| **S4-M5-C5** | Diamond (Custom) | D-Drop-IO (Custom) | D-Drop-IO (Custom) | [View](https://raw.githubusercontent.com/AmirezaEb/HeroQR/main/.github/examples/Qr-S4-M5-C5.png) |
-| **S4-M6-C6** | Diamond (Custom) | Square-O (Custom)  | Square-O (Custom)  | [View](https://raw.githubusercontent.com/AmirezaEb/HeroQR/main/.github/examples/Qr-S4-M6-C6.png) |
-| **S1-M7-C7** | Square (Default) | Square-V (Custom)  | Square-V (Custom)  | [View](https://raw.githubusercontent.com/AmirezaEb/HeroQR/main/.github/examples/Qr-S1-M7-C7.png) |
+| **S1-M1-C1** | Square (Default) | Square (Default)   | Square (Default)   | <img src="https://raw.githubusercontent.com/AmirezaEb/HeroQR/main/.github/examples/Qr-S1-M1-C1.png" width="110" alt="Qr-S1-M1-C1"> |
+| **S2-M2-C2** | Circle (Custom)  | Circle (Custom)    | Circle (Custom)    | <img src="https://raw.githubusercontent.com/AmirezaEb/HeroQR/main/.github/examples/Qr-S2-M2-C2.png" width="110" alt="Qr-S2-M2-C2"> |
+| **S3-M3-C3** | Star (Custom)    | D-Drop-O (Custom)  | D-Drop-O (Custom)  | <img src="https://raw.githubusercontent.com/AmirezaEb/HeroQR/main/.github/examples/Qr-S3-M3-C3.png" width="110" alt="Qr-S3-M3-C3"> |
+| **S4-M4-C4** | Diamond (Custom) | D-Drop-I (Custom)  | D-Drop-I (Custom)  | <img src="https://raw.githubusercontent.com/AmirezaEb/HeroQR/main/.github/examples/Qr-S4-M4-C4.png" width="110" alt="Qr-S4-M4-C4"> |
+| **S4-M5-C5** | Diamond (Custom) | D-Drop-IO (Custom) | D-Drop-IO (Custom) | <img src="https://raw.githubusercontent.com/AmirezaEb/HeroQR/main/.github/examples/Qr-S4-M5-C5.png" width="110" alt="Qr-S4-M5-C5"> |
+| **S4-M6-C6** | Diamond (Custom) | Square-O (Custom)  | Square-O (Custom)  | <img src="https://raw.githubusercontent.com/AmirezaEb/HeroQR/main/.github/examples/Qr-S4-M6-C6.png" width="110" alt="Qr-S4-M6-C6"> |
+| **S1-M7-C7** | Square (Default) | Square-V (Custom)  | Square-V (Custom)  | <img src="https://raw.githubusercontent.com/AmirezaEb/HeroQR/main/.github/examples/Qr-S1-M7-C7.png" width="110" alt="Qr-S1-M7-C7"> |
 
 ### 5. Advanced Output Options
 
@@ -177,19 +181,19 @@ $qrCode = (new QRCodeGenerator())
     ->setData('https://test.org') 
     ->generate();
 
-# Raw binary string
+// Raw binary string
 $string = $qrCode->getString();
 
-# Matrix object
+// Matrix object
 $matrix = $qrCode->getMatrix();
 
-# 2D array
+// 2D array
 $matrixArray = $qrCode->getMatrixAsArray();
 
-# Base64 Data URI
+// Base64 Data URI
 $dataUri = $qrCode->getDataUri();
 
-# Save to file
+// Save to file
 $qrCode->saveTo('qr_code_output');
 ```
 
