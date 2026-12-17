@@ -79,8 +79,8 @@ readonly abstract class AbstractPngWriter extends AbstractGdWriter implements Wr
         PngDrawer::copyResampledImage(
             $targetImage,
             $baseImage,
-            ['X' => $matrix->getMarginLeft(), 'Y' => $matrix->getMarginRight(), 'Width' => $matrix->getInnerSize(), 'Height' => $matrix->getInnerSize()],
-            ['X' => 0, 'Y' => 0, 'Width' => imagesy($baseImage), 'Height' => imagesy($baseImage)]
+            ['X' => $matrix->getMarginLeft(), 'Y' => $matrix->getMarginLeft(), 'Width' => $matrix->getInnerSize(), 'Height' => $matrix->getInnerSize()],
+            ['X' => 0, 'Y' => 0, 'Width' => imagesx($baseImage), 'Height' => imagesy($baseImage)]
         );
 
         $this->destroyImages([$baseImage]);
@@ -155,42 +155,46 @@ readonly abstract class AbstractPngWriter extends AbstractGdWriter implements Wr
         GdResult      $result
     ): GdResult {
         $logoImageData = LogoImageData::createForLogo($logo);
+        $logoImage = $logoImageData->getImage();
 
-        if ('image/png' !== $logoImageData->getMimeType()) {
-            throw new \Exception('PNG Writer does not support ' . substr($logoImageData->getMimeType(), 6) . ' logo');
-        }
+        try {
+            if ('image/png' !== $logoImageData->getMimeType()) {
+                throw new \Exception('PNG Writer does not support ' . substr($logoImageData->getMimeType(), 6) . ' logo');
+            }
 
-        $targetImage = $result->getImage();
-        $matrix = $result->getMatrix();
+            $targetImage = $result->getImage();
+            $matrix = $result->getMatrix();
 
-        $xOffsetStart = intval($matrix->getOuterSize() / 2 - $logoImageData->getWidth() / 2);
-        $yOffsetStart = intval($matrix->getOuterSize() / 2 - $logoImageData->getHeight() / 2);
+            $xOffsetStart = intval($matrix->getOuterSize() / 2 - $logoImageData->getWidth() / 2);
+            $yOffsetStart = intval($matrix->getOuterSize() / 2 - $logoImageData->getHeight() / 2);
 
-        if ($logoImageData->getPunchoutBackground()) {
-            $transparent = imagecolorallocatealpha($targetImage, 0, 0, 0, 127);
-            imagealphablending($targetImage, false);
+            if ($logoImageData->getPunchoutBackground()) {
+                $transparent = imagecolorallocatealpha($targetImage, 0, 0, 0, 127);
+                imagealphablending($targetImage, false);
 
-            for ($xOffset = $xOffsetStart; $xOffset < $xOffsetStart + $logoImageData->getWidth(); ++$xOffset) {
-                for ($yOffset = $yOffsetStart; $yOffset < $yOffsetStart + $logoImageData->getHeight(); ++$yOffset) {
-                    imagesetpixel($targetImage, $xOffset, $yOffset, $transparent);
+                for ($xOffset = $xOffsetStart; $xOffset < $xOffsetStart + $logoImageData->getWidth(); ++$xOffset) {
+                    for ($yOffset = $yOffsetStart; $yOffset < $yOffsetStart + $logoImageData->getHeight(); ++$yOffset) {
+                        imagesetpixel($targetImage, $xOffset, $yOffset, $transparent);
+                    }
                 }
             }
+
+            imagealphablending($targetImage, true);
+            imagesavealpha($targetImage, true);
+
+            imagealphablending($logoImage, true);
+
+            PngDrawer::copyResampledImage(
+                $targetImage,
+                $logoImage,
+                ['X' => $xOffsetStart, 'Y' => $yOffsetStart, 'Width' => $logoImageData->getWidth(), 'Height' => $logoImageData->getHeight()],
+                ['X' => 0, 'Y' => 0, 'Width' => imagesx($logoImage), 'Height' => imagesy($logoImage)]
+            );
+
+            return new GdResult($matrix, $targetImage);
+        } finally {
+            imagedestroy($logoImage);
         }
-
-        imagealphablending($targetImage, true);
-        imagesavealpha($targetImage, true);
-
-        $logoImage = $logoImageData->getImage();
-        imagealphablending($logoImage, true);
-
-        PngDrawer::copyResampledImage(
-            $targetImage,
-            $logoImage,
-            ['X' => $xOffsetStart, 'Y' => $yOffsetStart, 'Width' => $logoImageData->getWidth(), 'Height' => $logoImageData->getHeight()],
-            ['X' => 0, 'Y' => 0, 'Width' => imagesx($logoImage), 'Height' => imagesy($logoImage)]
-        );
-
-        return new GdResult($matrix, $targetImage);
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace HeroQR\DataTypes;
 
+use libphonenumber\NumberParseException;
 use libphonenumber\PhoneNumberUtil;
 use HeroQR\Contracts\DataTypes\AbstractDataType;
 

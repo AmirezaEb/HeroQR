@@ -186,7 +186,7 @@ final class PngDrawer extends AbstractDrawer
             $resizedCorner,
             $cornerImage,
             ['X' => 0, 'Y' => 0, 'Width' => $cornerSize, 'Height' => $cornerSize,],
-            ['X' => 0, 'Y' => 0, 'Width' => imagesy($cornerImage), 'Height' => imagesy($cornerImage)]
+            ['X' => 0, 'Y' => 0, 'Width' => imagesx($cornerImage), 'Height' => imagesy($cornerImage)]
         );
 
         return $resizedCorner;
@@ -238,5 +238,9 @@ final class PngDrawer extends AbstractDrawer
             $columnIndex * $baseBlockSize, $rowIndex * $baseBlockSize, 0, 0,
             imagesx($rotatedCorner), imagesy($rotatedCorner)
         );
+
+        if ($gdRotation !== 0) {
+            imagedestroy($rotatedCorner);
+        }
     }
 }
