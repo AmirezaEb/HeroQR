@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace HeroQR\Contracts\Customs\Writer;
 
-use Endroid\QrCode\{ImageData\LabelImageData,
+use Endroid\QrCode\{
+    ImageData\LabelImageData,
     ImageData\LogoImageData,
     Label\LabelAlignment,
     Label\LabelInterface,
@@ -15,9 +16,14 @@ use Endroid\QrCode\{ImageData\LabelImageData,
     Writer\AbstractGdWriter,
     Writer\Result\GdResult,
     Writer\Result\ResultInterface,
-    Writer\WriterInterface};
-use HeroQR\{Contracts\Customs\Drawers\PngDrawer,
-    Customs\ImageOverlay, Customs\ShapePaths};
+    Writer\WriterInterface
+};
+
+use HeroQR\{
+    Contracts\Customs\Drawers\PngDrawer,
+    Customs\ImageOverlay,
+    Customs\ShapePaths
+};
 
 /**
  * The AbstractWriter class is responsible for generating QR code images using the GD library
@@ -27,6 +33,7 @@ use HeroQR\{Contracts\Customs\Drawers\PngDrawer,
 readonly abstract class AbstractPngWriter extends AbstractGdWriter implements WriterInterface
 {
     protected const QUALITY_MULTIPLIER = 10;
+    protected const MAX_CANVAS_SIZE = 3000;
     protected ImageOverlay $imageOverlay;
     protected string $blockShape;
 
@@ -52,14 +59,18 @@ readonly abstract class AbstractPngWriter extends AbstractGdWriter implements Wr
         ?LogoInterface  $logo = null,
         ?LabelInterface $label = null,
         array           $options = []
-    ): ResultInterface
-    {
+    ): ResultInterface {
         if (!extension_loaded('gd')) {
             throw new \Exception('Unable to generate image: please check if the GD extension is enabled and configured correctly');
         }
 
         $matrix = $this->getMatrix($qrCode);
-        $baseBlockSize = (RoundBlockSizeMode::Margin === $qrCode->getRoundBlockSizeMode() ? 10 : intval($matrix->getBlockSize())) * self::QUALITY_MULTIPLIER;
+        $rawBlockSize = RoundBlockSizeMode::Margin === $qrCode->getRoundBlockSizeMode()
+            ? 10
+            : max(1, intval($matrix->getBlockSize()));
+        $innerPixels = max(1, $matrix->getBlockCount() * $rawBlockSize);
+        $qualityMultiplier = max(1, min(self::QUALITY_MULTIPLIER, intdiv(self::MAX_CANVAS_SIZE, $innerPixels)));
+        $baseBlockSize = $rawBlockSize * $qualityMultiplier;
 
         $baseImage = PngDrawer::drawQrCode($matrix, $qrCode, $logo, $this->imageOverlay, $this->blockShape, $baseBlockSize);
 
@@ -101,8 +112,7 @@ readonly abstract class AbstractPngWriter extends AbstractGdWriter implements Wr
         MatrixInterface $matrix,
         QrCodeInterface $qrCode,
         ?LabelInterface $label
-    ): \GdImage
-    {
+    ): \GdImage {
         $targetWidth = $matrix->getOuterSize();
         $targetHeight = $matrix->getOuterSize();
 
@@ -143,8 +153,7 @@ readonly abstract class AbstractPngWriter extends AbstractGdWriter implements Wr
     private function addLogoToResult(
         LogoInterface $logo,
         GdResult      $result
-    ): GdResult
-    {
+    ): GdResult {
         $logoImageData = LogoImageData::createForLogo($logo);
 
         if ('image/png' !== $logoImageData->getMimeType()) {
@@ -175,7 +184,8 @@ readonly abstract class AbstractPngWriter extends AbstractGdWriter implements Wr
         imagealphablending($logoImage, true);
 
         PngDrawer::copyResampledImage(
-            $targetImage, $logoImage,
+            $targetImage,
+            $logoImage,
             ['X' => $xOffsetStart, 'Y' => $yOffsetStart, 'Width' => $logoImageData->getWidth(), 'Height' => $logoImageData->getHeight()],
             ['X' => 0, 'Y' => 0, 'Width' => imagesx($logoImage), 'Height' => imagesy($logoImage)]
         );
@@ -198,8 +208,7 @@ readonly abstract class AbstractPngWriter extends AbstractGdWriter implements Wr
     private function addLabelToResult(
         LabelInterface $label,
         GdResult       $result
-    ): GdResult
-    {
+    ): GdResult {
         $targetImage = $result->getImage();
         $labelImageData = LabelImageData::createForLabel($label);
 

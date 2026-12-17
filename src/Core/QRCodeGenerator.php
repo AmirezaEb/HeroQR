@@ -2,22 +2,26 @@
 
 namespace HeroQR\Core;
 
-use Endroid\QrCode\{Builder\Builder,
+use Endroid\QrCode\{
+    Builder\Builder,
     Color\ColorInterface,
     ErrorCorrectionLevel,
     Exception\ValidationException,
     Matrix\Matrix,
     RoundBlockSizeMode,
     Writer\Result\ResultInterface,
-    Writer\WriterInterface};
-use HeroQR\{Contracts\QRCodeGeneratorInterface,
+    Writer\WriterInterface
+};
+use HeroQR\{
+    Contracts\QRCodeGeneratorInterface,
     DataTypes\DataType,
     Managers\ColorManager,
     Managers\EncodingManager,
     Managers\LabelManager,
     Managers\LogoManager,
     Managers\OutputManager,
-    Managers\WriterManager};
+    Managers\WriterManager
+};
 
 /**
  * Handles the generation of QR codes with customizable options.
@@ -29,6 +33,9 @@ use HeroQR\{Contracts\QRCodeGeneratorInterface,
  */
 class QRCodeGenerator implements QrCodeGeneratorInterface
 {
+    private const MAX_SIZE = 4096;
+    private const MAX_MARGIN = 1000;
+
     private ?ResultInterface $builder = null;
     private LabelManager $labelManager;
     private bool $roundBlockSizeModeExplicitly;
@@ -56,8 +63,7 @@ class QRCodeGenerator implements QrCodeGeneratorInterface
         private readonly EncodingManager $encodingManager = new EncodingManager(),
         private RoundBlockSizeMode       $roundBlockSizeMode = RoundBlockSizeMode::Margin,
         private ErrorCorrectionLevel     $errorCorrectionLevel = ErrorCorrectionLevel::High
-    )
-    {
+    ) {
         $this->labelManager = new LabelManager($this->colorManager);
     }
 
@@ -231,6 +237,10 @@ class QRCodeGenerator implements QrCodeGeneratorInterface
             throw new \InvalidArgumentException('Size must be a positive integer.');
         }
 
+        if ($size > self::MAX_SIZE) {
+            throw new \InvalidArgumentException(sprintf('Size cannot exceed %d.', self::MAX_SIZE));
+        }
+
         $this->size = $size;
         return $this;
     }
@@ -256,6 +266,10 @@ class QRCodeGenerator implements QrCodeGeneratorInterface
     {
         if ($margin < 0) {
             throw new \InvalidArgumentException('Margin cannot be negative.');
+        }
+
+        if ($margin > self::MAX_MARGIN) {
+            throw new \InvalidArgumentException(sprintf('Margin cannot exceed %d.', self::MAX_MARGIN));
         }
 
         $this->margin = $margin;
@@ -474,8 +488,7 @@ class QRCodeGenerator implements QrCodeGeneratorInterface
         array  $textColor = ['r' => 0, 'g' => 0, 'b' => 0, 'a' => 1.0],
         int    $fontSize = 50,
         array  $margin = [0, 10, 10, 10]
-    ): self
-    {
+    ): self {
         if (empty($label)) {
             throw new \InvalidArgumentException('Label cannot be empty');
         }
